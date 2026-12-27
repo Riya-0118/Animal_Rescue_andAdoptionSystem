@@ -1,33 +1,53 @@
 <?php
-include 'conn.php';
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
 
-if (isset($_GET['token'])) {
+require 'vendor/autoload.php';
 
-    $token = $_GET['token'];
+function sendVerificationEmail($email, $token)
+{
+    $mail = new PHPMailer(true);
 
-    $sql = "SELECT * FROM Users
-            WHERE verification_token = '$token'
-            AND is_verified = 0";
+    try {
+        $mail->isSMTP();
+        $mail->Host = 'smtp.gmail.com';
+        $mail->SMTPAuth = true;
 
-    $result = mysqli_query($conn, $sql);
+        $mail->Username = 'chakradharriya@gmail.com';
+        $mail->Password = 'jqem psos kxii zolj';
 
-    if (mysqli_num_rows($result) == 1) {
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = 587;
 
-        $update = "UPDATE Users
-                   SET is_verified = 1,
-                       verification_token = NULL
-                   WHERE verification_token = '$token'";
+        $mail->setFrom('chakradharriya@gmail.com', 'KumaCare');
+        $mail->addAddress($email);
 
-        if (mysqli_query($conn, $update)) {
-            echo "Email verified successfully!";
-            echo "<br><a href='login.php'>Login Now</a>";
-        }
+        $verificationLink =
+            "http://localhost:8080/verify.php?token=" .
+            urlencode($token);
 
-    } else {
-        echo "Invalid or expired verification link.";
+        $mail->isHTML(true);
+        $mail->Subject = 'Verify Your KumaCare Account';
+
+        $mail->Body = "
+            <h2>Welcome to KumaCare!</h2>
+            <p>Thank you for registering.</p>
+            <p>Please click the button below to verify your email.</p>
+            <a href='$verificationLink'
+               style='background-color:#eb5a36;
+                      color:white;
+                      padding:12px 20px;
+                      text-decoration:none;
+                      border-radius:5px;'>
+                Verify Email
+            </a>
+        ";
+
+        $mail->send();
+        return true;
+
+    } catch (Exception $e) {
+        return false;
     }
-
-} else {
-    echo "Verification token is missing.";
 }
 ?>

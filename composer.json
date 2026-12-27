@@ -1,0 +1,6 @@
+{
+    "require": {
+        "stripe/stripe-php": "^22.0",
+        "phpmailer/phpmailer": "^7.1"
+    }
+}

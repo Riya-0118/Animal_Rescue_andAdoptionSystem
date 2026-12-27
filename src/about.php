@@ -20,7 +20,7 @@ include "header.php";
     deserves a door that opens.
         </pre>
         <p>KumaCare is an animal rescue and adoption platform that connects animals in need with people who are willing to provide them with a safe and loving home.</p>
-        <a href="animals.php">Explore Animals <i class="fa-solid fa-arrow-right-long"></i> </a>
+        <a href="adoption.php">Explore Animals <i class="fa-solid fa-arrow-right-long"></i> </a>
         </div>
         <div id="right">
         <img src="assets/about.jpeg" alt="About Us">

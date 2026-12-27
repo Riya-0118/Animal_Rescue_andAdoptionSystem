@@ -1,18 +1,23 @@
+# Environment files
+.env
+.env.*
+!.env.example
+src/.env
+
+# Dependencies
+/vendor/
 /src/vendor/
 
+# macOS files
 .DS_Store
 
-src/.env
-.env
-
-vendor/
-src/vendor/
-
+# Git
 .git/
 
+# Temporary files
 *.log
-
 *.tmp
 *.swp
 
-
+# Docker configuration containing local secrets
+docker-compose.yml

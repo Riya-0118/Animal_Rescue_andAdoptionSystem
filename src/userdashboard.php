@@ -1,736 +1,449 @@
 <?php
+session_start();
 
-    session_start();
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit();
+}
 
-    if (!isset($_SESSION['user_id'])) {
-        header("Location: login.php");
-        exit();
-    }
-    if (isset($_POST['logout'])) {
-        session_unset();
-        session_destroy();
+include "conn.php";
 
-        header("Location: index.php");
-        exit();
-    }
+$User_id = (int) $_SESSION['user_id'];
+$User_Name = $_SESSION['name'] ?? 'User';
 
-    include "conn.php";
-    $User_id = $_SESSION['user_id'];
-    $User_Name = $_SESSION['name'];
+$activePage = "dashboard";
 
-    $sql_total = "SELECT COUNT(*) AS total
+$sql_total = "SELECT COUNT(*) AS total
+              FROM Adoption_Request
+              WHERE User_id = $User_id";
+
+$result_total = mysqli_query($conn, $sql_total);
+$total_requests = mysqli_fetch_assoc($result_total)['total'];
+
+$sql_pending = "SELECT COUNT(*) AS total
                 FROM Adoption_Request
-                WHERE User_id = '$User_id'";
+                WHERE User_id = $User_id
+                AND Status = 'Pending'";
 
-    $result_total = mysqli_query($conn, $sql_total);
-    $row_total = mysqli_fetch_assoc($result_total);
+$result_pending = mysqli_query($conn, $sql_pending);
+$pending_requests = mysqli_fetch_assoc($result_pending)['total'];
 
-    $total_requests = $row_total['total'];
+$sql_approved = "SELECT COUNT(*) AS total
+                 FROM Adoption_Request
+                 WHERE User_id = $User_id
+                 AND Status = 'Approved'";
 
-    $sql_pending = "SELECT COUNT(*) AS total
-                    FROM Adoption_Request
-                    WHERE User_id = '$User_id'
-                    AND Status = 'Pending'";
+$result_approved = mysqli_query($conn, $sql_approved);
+$approved_requests = mysqli_fetch_assoc($result_approved)['total'];
 
-    $result_pending = mysqli_query($conn, $sql_pending);
-    $row_pending = mysqli_fetch_assoc($result_pending);
+$recent_sql = "SELECT
+                    ar.Adoption_id,
+                    ar.Request_date,
+                    ar.Status,
+                    a.Name AS Animal_Name,
+                    a.Image AS Animal_Image
+               FROM Adoption_Request ar
+               JOIN Animal a ON ar.Animal_id = a.Animal_id
+               WHERE ar.User_id = $User_id
+               ORDER BY ar.Adoption_id DESC
+               LIMIT 5";
 
-    $pending_requests = $row_pending['total'];
+$recent_result = mysqli_query($conn, $recent_sql);
 
-
-    $sql_approved = "SELECT COUNT(*) AS total
-                    FROM Adoption_Request
-                    WHERE User_id = '$User_id'
-                    AND Status = 'Approved'";
-
-    $result_approved = mysqli_query($conn, $sql_approved);
-    $row_approved = mysqli_fetch_assoc($result_approved);
-
-    $approved_requests = $row_approved['total'];
-
+if (!$recent_result) {
+    die("Query failed: " . mysqli_error($conn));
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>User Dashboard - KumaCare</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+          rel="stylesheet">
 
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <style>
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            text-decoration: none;
-            font-family: Poppins, sans-serif;
-        }
-
-        body {
-            background: #fff7f5;
-            color: #333;
-        }
-
-        .dashboard {
-            display: flex;
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            width: 260px;
-            min-height: 100vh;
-            background: white;
-            padding: 30px 20px;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.08);
-
-            position: fixed;
-            left: 0;
-            top: 0;
-        }
-
-        .profile {
-            text-align: center;
-            padding-bottom: 25px;
-            border-bottom: 1px solid #ddd;
-        }
-
-        .profile-image {
-            width: 80px;
-            height: 80px;
-            margin: auto;
-
-            border-radius: 50%;
-
-            background: #e8f5e9;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            color: #2E7D32;
-            font-size: 35px;
-        }
-
-        .profile h3 {
-            margin-top: 12px;
-            font-size: 18px;
-        }
-
-        .profile p {
-            color: #777;
-            margin-top: 5px;
-            font-size: 13px;
-        }
-
-        .menu {
-            margin-top: 25px;
-        }
-
-        .menu a {
-            display: block;
-
-            padding: 13px 15px;
-            margin-bottom: 8px;
-
-            color: #555;
-
-            border-radius: 8px;
-
-            font-size: 15px;
-        }
-
-        .menu a i {
-            width: 25px;
-            color: #2E7D32;
-        }
-
-        .menu a:hover,
-        .menu a.active {
-            background: #e8f5e9;
-            color: #2E7D32;
-        }
-
-        .menu hr {
-            border: 0;
-            border-top: 1px solid #ddd;
-            margin: 20px 0;
-        }
-
-        #content {
-            margin-left: 260px;
-
-            padding: 45px;
-
-            width: calc(100% - 260px);
-        }
-
-        #content h1 {
-            color: #2E7D32;
-            margin-bottom: 8px;
-            font-size: 32px;
-        }
-
-        .welcome {
-            color: #777;
-            margin-bottom: 30px;
-            font-size: 15px;
+        .section-title {
+            margin-bottom: 14px;
+            font-size: 17px;
+            font-weight: 600;
         }
 
         .cards {
             display: grid;
-
             grid-template-columns: repeat(3, 1fr);
-
             gap: 20px;
-
-            margin-bottom: 35px;
+            margin-bottom: 25px;
         }
 
         .card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            min-height: 75px;
             background: white;
-
-            padding: 25px;
-
+            border: 1px solid var(--border);
             border-radius: 12px;
-
-            box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
 
-        .card i {
-            font-size: 28px;
-            color: #2E7D32;
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
         }
 
         .card h2 {
-            font-size: 30px;
-
-            margin-top: 12px;
-
-            color: #2E7D32;
+            font-size: 23px;
+            line-height: 1;
+            margin: 0;
         }
 
         .card p {
-            color: #777;
-            font-size: 14px;
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .blue {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .amber {
+            background: #fff3cd;
+            color: #d88a00;
+        }
+
+        .green {
+            background: var(--green-light);
+            color: var(--green);
         }
 
         .quick-actions {
             display: grid;
-
-            grid-template-columns: repeat(2, 1fr);
-
+            grid-template-columns: repeat(3, 1fr);
             gap: 20px;
-
-            margin-bottom: 35px;
+            margin-bottom: 30px;
         }
 
         .action {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 18px 20px;
             background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: inherit;
+            text-decoration: none;
+            transition: 0.2s;
+        }
 
-            padding: 25px;
+        .action:hover {
+            transform: translateY(-3px);
+            border-color: #b9d9bb;
+            box-shadow: 0 8px 20px rgba(46,125,50,0.15);
+        }
 
+        .action-icon {
+            width: 44px;
+            height: 44px;
             border-radius: 12px;
-
-            box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+            background: var(--green-light);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
-        .action h2 {
-            margin-bottom: 10px;
-            color: #333;
-        }
-
-        .action h2 i {
-            color: #2E7D32;
+        .action h3 {
+            font-size: 15px;
+            font-weight: 600;
         }
 
         .action p {
-            color: #777;
-
-            margin-bottom: 18px;
-
-            line-height: 1.6;
-        }
-
-        .action a {
-            display: inline-block;
-
-            background: #2E7D32;
-
-            color: white;
-
-            padding: 10px 20px;
-
-            border-radius: 7px;
-        }
-
-        .action a:hover {
-            background: #1f5d25;
+            margin-top: 2px;
+            font-size: 12px;
+            color: var(--muted);
         }
 
         .recent {
+            padding: 22px 24px;
             background: white;
-
-            padding: 25px;
-
-            border-radius: 12px;
-
-            box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
 
-        .recent h2 {
-            margin-bottom: 20px;
+        .recent-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        .recent-head h2 {
+            font-size: 16px;
+            font-weight: 600;
         }
 
-        th,
-        td {
-            padding: 12px;
-
-            border-bottom: 1px solid #eee;
-
-            text-align: left;
+        .view-all {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--green);
+            text-decoration: none;
         }
 
-        th {
-            color: #2E7D32;
+        .view-all:hover {
+            text-decoration: underline;
         }
 
-        .pending {
-            color: #d88a00;
-            font-weight: bold;
+        .animal-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
         }
 
-        .approved {
-            color: #2E7D32;
-            font-weight: bold;
+        .animal-cell img,
+        .no-photo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
         }
 
-        .rejected {
-            color: #d32f2f;
-            font-weight: bold;
+        .no-photo {
+            background: var(--green-light);
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        button{
-        width:100%;
-        padding:10px;
-        color:#2E7D32;
-        background-color:white;
-        border: 1px solid #1f5d25;
-        border-radius:8px;
-        cursor:pointer;
-        font-size:16px;
-        }
-
-        .logout-btn i {
-            width: 25px;
-            color: #2E7D32;
-        }
-
-        .logout-btn:hover {
-            color: #2E7D32;
-            background: #e8f5e9;
-            border-radius: 8px;
-        }
-
-        @media(max-width: 900px) {
-
-            .sidebar {
-                width: 210px;
-            }
-
-            #content {
-                margin-left: 210px;
-
-                width: calc(100% - 210px);
-
-                padding: 25px;
-            }
-
-            .cards {
-                grid-template-columns: 1fr;
-            }
-
+        @media (max-width: 900px) {
             .quick-actions {
                 grid-template-columns: 1fr;
             }
-
         }
 
-        @media(max-width: 600px) {
-
-            .sidebar {
-                position: relative;
-
-                width: 100%;
-
-                min-height: auto;
-            }
-
-            .dashboard {
-                display: block;
-            }
-
-            #content {
-                margin-left: 0;
-
-                width: 100%;
-
-                padding: 25px;
+        @media (max-width: 700px) {
+            .cards {
+                grid-template-columns: 1fr;
             }
 
             .recent {
                 overflow-x: auto;
             }
-
-            table {
-                min-width: 600px;
-            }
         }
-
     </style>
-
 </head>
 
 <body>
 
+<?php include "sidebar.php"; ?>
 
-<div class="dashboard">
+<div id="content">
 
-    <div class="sidebar">
+    <h1 class="page-title">
+        Welcome back, <?php echo htmlspecialchars(ucwords($User_Name)); ?>!
+    </h1>
 
-        <div class="profile">
+    <p class="welcome">
+        Find an animal, manage your adoption requests, and help make a difference.
+    </p>
 
-            <div class="profile-image">
+    <div class="cards">
 
-                <i class="fa-solid fa-user"></i>
-
+        <div class="card">
+            <div class="card-icon blue">
+                <i class="fa-solid fa-heart"></i>
             </div>
 
-            <h3>
-                <?php echo htmlspecialchars($User_Name); ?>
-            </h3>
-
-            <p>
-                <i class="fa-solid fa-user"></i>
-                Adopter / Rescuer
-            </p>
-
+            <div>
+                <h2><?php echo $total_requests; ?></h2>
+                <p>Total Requests</p>
+            </div>
         </div>
 
+        <div class="card">
+            <div class="card-icon amber">
+                <i class="fa-solid fa-clock"></i>
+            </div>
 
-        <div class="menu">
+            <div>
+                <h2><?php echo $pending_requests; ?></h2>
+                <p>Pending Requests</p>
+            </div>
+        </div>
 
+        <div class="card">
+            <div class="card-icon green">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
 
-            <a href="userdashboard.php" class="active">
-
-                <i class="fa-solid fa-table-columns"></i>
-
-                Dashboard
-
-            </a>
-
-
-            <a href="adoption.php">
-
-                <i class="fa-solid fa-paw"></i>
-
-                Find Animals
-
-            </a>
-
-
-            <a href="myadoption.php">
-
-                <i class="fa-solid fa-heart"></i>
-
-                My Adoption Requests
-
-            </a>
-
-
-            <a href="myrescue.php">
-
-                <i class="fa-solid fa-truck-medical"></i>
-
-                My Rescue Requests
-
-            </a>
-
-
-            <a href="profile.php">
-
-                <i class="fa-solid fa-user"></i>
-
-                My Profile
-
-            </a>
-
-
-            <a href="settings.php">
-
-                <i class="fa-solid fa-gear"></i>
-
-                Settings
-
-            </a>
-
-
-            <hr>
-
-
-            <form method="POST">
-
-                <button
-                    type="submit"
-                    name="logout"
-                    class="logout-btn"
-                >
-
-                    <i class="fa-solid fa-right-from-bracket"></i>
-
-                    Logout
-
-                </button>
-
-            </form>
-
+            <div>
+                <h2><?php echo $approved_requests; ?></h2>
+                <p>Approved Adoptions</p>
+            </div>
         </div>
 
     </div>
 
-    <div id="content">
-        <h1>
-            Welcome back,
-            <?php echo htmlspecialchars($User_Name); ?>! 👋
 
-        </h1>
+    <h2 class="section-title">Quick Actions</h2>
 
+    <div class="quick-actions">
 
-        <p class="welcome">
-
-            Find an animal, manage your adoption requests, and help make a difference.
-
-        </p>
-
-        <div class="cards">
-
-
-            <div class="card">
-
-                <i class="fa-solid fa-heart"></i>
-
-                <h2>
-                    <?php echo $total_requests; ?>
-                </h2>
-
-                <p>
-                    Total Adoption Requests
-                </p>
-
+        <a href="adoption.php" class="action">
+            <div class="action-icon">
+                <i class="fa-solid fa-paw"></i>
             </div>
 
+            <div>
+                <h3>Find an Animal</h3>
+                <p>Browse animals waiting for a home</p>
+            </div>
+        </a>
 
-            <div class="card">
-
-                <i class="fa-solid fa-clock"></i>
-
-                <h2>
-                    <?php echo $pending_requests; ?>
-                </h2>
-
-                <p>
-                    Pending Requests
-                </p>
-
+        <a href="Rescue.php" class="action">
+            <div class="action-icon">
+                <i class="fa-solid fa-truck-medical"></i>
             </div>
 
+            <div>
+                <h3>Report a Rescue</h3>
+                <p>Found an animal in need? Tell us</p>
+            </div>
+        </a>
 
-            <div class="card">
-
-                <i class="fa-solid fa-circle-check"></i>
-
-                <h2>
-                    <?php echo $approved_requests; ?>
-                </h2>
-
-                <p>
-                    Approved Adoptions
-                </p>
-
+        <a href="donation.php" class="action">
+            <div class="action-icon">
+                <i class="fa-solid fa-hand-holding-heart"></i>
             </div>
 
+            <div>
+                <h3>Donate</h3>
+                <p>Help feed and treat shelter animals</p>
+            </div>
+        </a>
 
+    </div>
+
+    <div class="recent">
+
+        <div class="recent-head">
+            <h2>Recent Adoption Requests</h2>
+
+            <a href="myadoption.php" class="view-all">
+                View all &rarr;
+            </a>
         </div>
 
-        <div class="quick-actions">
+        <div class="table-wrap">
 
+            <?php if (mysqli_num_rows($recent_result) > 0) { ?>
 
-            <div class="action">
+                <table>
 
-                <h2>
+                    <thead>
+                        <tr>
+                            <th>Animal</th>
+                            <th>Request ID</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
 
-                    <i class="fa-solid fa-paw"></i>
+                    <tbody>
 
-                    Find an Animal
-
-                </h2>
-
-                <p>
-
-                    Browse animals currently available for adoption
-                    and find your new best friend.
-
-                </p>
-
-                <a href="adoption.php">
-
-                    Browse Animals
-
-                </a>
-
-            </div>
-
-
-            <div class="action">
-
-                <h2>
-
-                    <i class="fa-solid fa-heart"></i>
-
-                    My Adoption Requests
-
-                </h2>
-
-                <p>
-
-                    View the status of your submitted adoption requests.
-
-                </p>
-
-                <a href="myadoption.php">
-
-                    View Requests
-
-                </a>
-
-            </div>
-
-
-        </div>
-
-        <div class="recent">
-
-            <h2>
-                Recent Adoption Requests
-            </h2>
-
-
-            <table>
-
-                <tr>
-
-                    <th>ID</th>
-
-                    <th>Animal</th>
-
-                    <th>Date</th>
-
-                    <th>Status</th>
-
-                </tr>
-
-
-                <?php
-
-                $recent_sql = "SELECT
-                                    ar.Adoption_id,
-                                    ar.Request_date,
-                                    ar.Status,
-                                    a.Name AS Animal_Name
-
-                               FROM Adoption_Request ar
-
-                               JOIN Animal a
-                               ON ar.Animal_id = a.Animal_id
-
-                               WHERE ar.User_id = '$User_id'
-
-                               ORDER BY ar.Adoption_id DESC
-
-                               LIMIT 5";
-
-
-                $recent_result = mysqli_query($conn, $recent_sql);
-
-
-                if ($recent_result && mysqli_num_rows($recent_result) > 0) {
-
-                    while ($row = mysqli_fetch_assoc($recent_result)) {
-
-                ?>
+                    <?php while ($row = mysqli_fetch_assoc($recent_result)) { ?>
 
                         <tr>
 
                             <td>
-                                <?php echo $row['Adoption_id']; ?>
+                                <div class="animal-cell">
+
+                                    <?php if (!empty($row['Animal_Image'])) { ?>
+
+                                        <img
+                                            src="photo/<?php echo htmlspecialchars($row['Animal_Image']); ?>"
+                                            alt="<?php echo htmlspecialchars($row['Animal_Name']); ?>">
+
+                                    <?php } else { ?>
+
+                                        <div class="no-photo">
+                                            <i class="fa-solid fa-paw"></i>
+                                        </div>
+
+                                    <?php } ?>
+
+                                    <?php echo htmlspecialchars($row['Animal_Name']); ?>
+
+                                </div>
                             </td>
 
                             <td>
-                                <?php echo htmlspecialchars($row['Animal_Name']); ?>
+                                #<?php echo (int) $row['Adoption_id']; ?>
                             </td>
 
                             <td>
-                                <?php echo htmlspecialchars($row['Request_date']); ?>
+                                <?php
+                                echo htmlspecialchars(
+                                    date("d M Y", strtotime($row['Request_date']))
+                                );
+                                ?>
                             </td>
 
-                            <td class="<?php echo strtolower($row['Status']); ?>">
-
-                                <?php echo htmlspecialchars($row['Status']); ?>
-
+                            <td>
+                                <span class="badge <?php echo htmlspecialchars(strtolower($row['Status'])); ?>">
+                                    <?php echo htmlspecialchars($row['Status']); ?>
+                                </span>
                             </td>
 
                         </tr>
 
-                <?php
+                    <?php } ?>
 
-                    }
+                    </tbody>
 
-                } else {
+                </table>
 
-                ?>
+            <?php } else { ?>
 
-                    <tr>
+                <div class="empty">
+                    You have not submitted any adoption requests yet.
+                    <br><br>
 
-                        <td colspan="4">
+                    <a href="adoption.php">
+                        Find an animal to adopt
+                    </a>
+                </div>
 
-                            You have not submitted any adoption requests yet.
+            <?php } ?>
 
-                        </td>
-
-                    </tr>
-
-                <?php
-
-                }
-
-                ?>
-
-            </table>
         </div>
 
     </div>
-</div>
-</body>
 
+</div>
+
+</body>
 </html>

@@ -15,7 +15,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $status = $_POST['status'] ?? '';
 
     if ($adoption_id > 0 && in_array($status, ['Approved', 'Rejected'], true)) {
-        $status = mysqli_real_escape_string($conn, $status);
 
         $update = "UPDATE Adoption_Request ar
                    JOIN Animal a ON ar.Animal_id = a.Animal_id
@@ -24,7 +23,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                    AND a.Shelter_id = $shelter_id
                    AND ar.Status = 'Pending'";
 
-        mysqli_query($conn, $update);
+        if (mysqli_query($conn, $update) && mysqli_affected_rows($conn) > 0) {
+
+            $animalStatus = ($status === 'Approved') ? 'Adopted' : 'Available';
+
+            mysqli_query($conn, "UPDATE Animal a
+                JOIN Adoption_Request ar ON ar.Animal_id = a.Animal_id
+                SET a.Adoption_Status = '$animalStatus'
+                WHERE ar.Adoption_id = $adoption_id
+                AND a.Shelter_id = $shelter_id");
+        }
     }
 
     header("Location: adoption_requests.php");
@@ -59,7 +67,10 @@ if (!$result) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Adoption Requests | KumaCare</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+          rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
@@ -71,36 +82,6 @@ if (!$result) {
         body {
             background: #f5f9f5;
             color: #333;
-        }
-
-        .sidebar {
-            width: 230px;
-            height: 100vh;
-            background: #2e7d32;
-            color: white;
-            padding: 25px 15px;
-            position: fixed;
-            top: 0;
-            left: 0;
-        }
-
-        .sidebar h2 {
-            text-align: center;
-            margin-bottom: 35px;
-        }
-
-        .sidebar a {
-            display: block;
-            color: white;
-            text-decoration: none;
-            padding: 13px;
-            margin-bottom: 8px;
-            border-radius: 5px;
-        }
-
-        .sidebar a:hover,
-        .sidebar a.active {
-            background: #1b5e20;
         }
 
         .main {
@@ -243,16 +224,7 @@ if (!$result) {
 </head>
 
 <body>
-
-    <div class="sidebar">
-        <h2>KumaCare</h2>
-
-        <a href="shelterdashboard.php">Dashboard</a>
-        <a href="shelter_animals.php">My Animals</a>
-        <a href="adoption_requests.php" class="active">Adoption Requests</a>
-        <a href="logout.php">Logout</a>
-    </div>
-
+    <?php include 'shelter_sidebar.php'; ?>
     <div class="main">
 
         <div class="header">

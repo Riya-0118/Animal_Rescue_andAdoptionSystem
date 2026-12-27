@@ -42,16 +42,17 @@
 
         if (mysqli_query($conn, $sql)) {
 
+            mysqli_query($conn, "UPDATE Animal
+                                SET Adoption_Status = 'Pending'
+                                WHERE Animal_id = $AnimalID");
             echo "<script>
-                    alert('Adoption request submitted successfully!');
-                    window.location='adoption.php';
-                </script>";
-
+            alert('Adoption request submitted successfully!');
+            window.location='adoption.php';
+            </script>";
             exit();
 
         } else {
-
-            echo "Error: " . mysqli_error($conn);
+            echo "Error submitting request. Please try again.";
         }
     }
 
@@ -87,6 +88,13 @@
             margin-bottom: 30px;
         }
 
+        label{
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2E7D32;
+        }
+
         .animal-info {
             display: flex;
             gap: 30px;
@@ -111,12 +119,6 @@
         .animal-info p {
             color: #666;
             font-size: 16px;
-        }
-
-        label {
-            font-size: 15px;
-            font-weight: 500;
-            color: #333;
         }
 
         input {
@@ -156,6 +158,9 @@
         }
 
     </style>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+            rel="stylesheet">
 </head>
 
 <body>
@@ -196,13 +201,12 @@
     </div>
 
     <form method="post">
-
-        <label>User Name</label>
-        <input type="text">
-
-        <label>Email</label>
-        <input type="email">
-
+        <label for="Description">Any Other Details</label>
+        <input
+            type="text"
+            id="Description"
+            name="Description"
+            placeholder="Enter any other details you want to provide">
         <button type="submit" name="submit">
             Submit Adoption Request
         </button>

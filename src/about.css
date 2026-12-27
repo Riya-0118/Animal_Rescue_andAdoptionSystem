@@ -20,7 +20,6 @@ body {
     background: #fff7f5;
 }
 
-/* LEFT SIDE */
 #main #left {
     width: 48%;
 }
@@ -87,11 +86,6 @@ body {
     border-radius: 35px;
 }
 
-
-/* =========================
-   WHO WE ARE
-========================= */
-
 #who {
     min-height: 420px;
     padding: 70px 8%;
@@ -127,11 +121,6 @@ body {
     color: #666;
     max-width: 580px;
 }
-
-
-/* =========================
-   OUR MISSION
-========================= */
 
 #mission {
     padding: 70px 8%;
@@ -215,11 +204,6 @@ body {
     color: #777;
 }
 
-
-/* =========================
-   OUR STATUS
-========================= */
-
 #status {
     padding: 70px 8%;
     text-align: center;
@@ -277,11 +261,6 @@ body {
     color: #777;
     font-size: 14px;
 }
-
-
-/* =========================
-   RESPONSIVE
-========================= */
 
 @media (max-width: 900px) {
 
